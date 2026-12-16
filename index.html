@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>UVA PUNCHING SHEAR 1 — Carga de Ruptura por Punção em Laje Lisa</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --navy: #143252; --navy-2: #224870; --accent: #0f766e;
+    --bg: #eef2f6; --surface: #ffffff; --surface-alt: #f8fafc;
+    --text: #162433; --muted: #526477; --border: #cbd5e1;
+    --warn-bg: #fef2f2; --warn-text: #991b1b; --warn-border: #fca5a5;
+  }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.45;
+  }
+  header {
+    background: linear-gradient(135deg, #0f2742 0%, var(--navy-2) 100%);
+    color: #ffffff;
+    padding: 2rem 1.25rem 2.1rem;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(20, 50, 82, 0.25);
+  }
+  header .badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #e0f2fe; font-size: 0.78rem; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 0.25rem 0.75rem; border-radius: 999px; margin-bottom: 0.65rem;
+  }
+  header h1 {
+    margin: 0; font-size: clamp(1.85rem, 4.5vw, 2.75rem);
+    font-weight: 900; letter-spacing: 0.04em; line-height: 1.15;
+  }
+  header p.subtitle {
+    margin: 0.6rem auto 0; max-width: 760px;
+    font-size: clamp(1rem, 2.2vw, 1.16rem); color: #e0f2fe; font-weight: 500;
+  }
+  header p.authors {
+    margin: 0.65rem auto 0; max-width: 760px;
+    font-size: clamp(0.8rem, 1.7vw, 0.9rem); color: #cbd5e1; font-weight: 400;
+  }
+  #topActions {
+    margin-top: 1.25rem; display: flex; justify-content: center;
+    gap: 0.7rem; flex-wrap: wrap;
+  }
+  button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-appearance: none; appearance: none;
+    border: none; border-radius: 8px;
+    background: var(--navy-2); color: #ffffff;
+    padding: 0.62rem 1.2rem; min-height: 44px;
+    font-family: inherit; font-size: 1rem; font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  }
+  button:hover { background: #0d233a; transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+  button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  #btnCalculate { background: var(--accent); }
+  #btnCalculate:hover { background: #0d5e58; }
+
+  main {
+    flex: 1; width: 100%; max-width: 1240px;
+    margin: 1.35rem auto 2rem; padding: 0 0.9rem; min-width: 0;
+  }
+
+  #contentGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem; align-items: start;
+  }
+  #contentGrid > * { min-width: 0; }
+  #rightCol { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+
+  @media (max-width: 860px) {
+    #contentGrid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 520px) {
+    header { padding: 1.4rem 0.9rem 1.5rem; }
+    main { padding: 0 0.65rem; margin: 1rem auto 1.5rem; }
+    .card { padding: 0.8rem 0.8rem; border-radius: 12px; }
+    .inputGroup label { flex: 1 1 100%; }
+    .numInput { flex: 1 1 auto; min-width: 0; width: auto; min-height: 42px; }
+    .barRow { gap: 0.25rem; }
+    .barRow .numInput { max-width: none; padding: 0.3rem 0.3rem; }
+    .barTag { font-size: 0.95rem; }
+    #topActions button { flex: 1 1 auto; min-height: 44px; }
+    #memoryContent code { word-break: break-word; }
+  }
+
+  .card {
+    background: var(--surface); border-radius: 14px;
+    padding: 0.9rem 1rem; border: 1px solid var(--border);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+  .card h2, .card h3 {
+    margin: 0 0 0.7rem; color: var(--navy); font-size: 1.05rem; font-weight: 700;
+    padding-bottom: 0.45rem; border-bottom: 2px solid #e2e8f0;
+  }
+
+  fieldset {
+    border: 1px solid #e2e8f0; background: var(--surface-alt);
+    border-radius: 10px; padding: 0.55rem 0.8rem 0.65rem; margin: 0 0 0.6rem;
+    min-width: 0;
+  }
+  fieldset:last-child { margin-bottom: 0; }
+  legend { padding: 0 0.45rem; font-size: 0.96rem; color: var(--navy); }
+
+  .inputGroup {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 0.3rem 0.6rem; margin-bottom: 0.5rem;
+  }
+  .inputGroup:last-child { margin-bottom: 0; }
+  .inputGroup label { flex: 1 1 185px; font-weight: 600; font-size: 0.92rem; color: var(--text); }
+
+  /* Campo numérico (type=text + inputmode=decimal: aceita vírgula e ponto em qualquer teclado) */
+  .numInput {
+    touch-action: manipulation;
+    -webkit-appearance: none; appearance: none;
+    width: 100px; min-height: 40px;
+    padding: 0.3rem 0.55rem;
+    font-family: inherit;
+    font-size: 16px; /* >=16px evita zoom automático no iOS */
+    font-weight: 600; color: var(--text); background: #ffffff;
+    border: 1.5px solid #94a3b8; border-radius: 8px;
+    -webkit-user-select: text; user-select: text;
+  }
+  .numInput:focus {
+    outline: none; border-color: var(--navy-2);
+    box-shadow: 0 0 0 3px rgba(34, 72, 112, 0.15);
+  }
+  .unitLabel { min-width: 34px; font-size: 0.9rem; font-weight: 700; color: var(--muted); }
+  small.note { display: block; flex-basis: 100%; margin-top: 0.3rem; color: var(--muted); font-size: 0.78rem; font-style: italic; line-height: 1.3; }
+
+  /* Linha técnica: N1 Ø [bitola] mm c/ [espaçamento] cm */
+  .barRow { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.35rem; }
+  .barRow .numInput { flex: 1 1 0; width: 0; min-width: 0; max-width: 90px; text-align: center; }
+  .barTag { font-weight: 800; font-size: 1rem; color: var(--navy); white-space: nowrap; }
+  .barRow .unitLabel { min-width: 0; margin-right: 0.15rem; }
+
+  .svgCard { display: flex; flex-direction: column; }
+  .svgWrap {
+    width: 100%; background: #f1f5f9; border: 1px solid #cbd5e1;
+    border-radius: 10px; padding: 0.5rem; display: flex;
+    justify-content: center; align-items: center; overflow: hidden;
+  }
+  .svgWrap svg {
+    width: 100%; max-width: 100%; height: auto; display: block;
+    pointer-events: none; /* desenhos nunca capturam toques */
+  }
+
+  #resultsCard {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #132c48 0%, #1d426a 100%);
+    color: #f8fafc; border: none; box-shadow: 0 8px 22px rgba(19, 44, 72, 0.25);
+  }
+  #resultsCard h2 { color: #93c5fd; border-bottom-color: rgba(147, 197, 253, 0.25); }
+  #Vnbr {
+    margin: 0.25rem 0 1rem; font-size: clamp(1.85rem, 4vw, 2.75rem);
+    font-weight: 900; color: #e0f2fe; line-height: 1.15;
+  }
+  #Vnbr small { display: block; margin-top: 0.35rem; font-size: 1rem; font-weight: 600; color: #bae6fd; }
+
+  .resultParams { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; }
+  .paramBox {
+    background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px; padding: 0.65rem 0.8rem; text-align: center;
+  }
+  .paramBox span { display: block; font-size: 1.05rem; font-weight: 700; color: #ffffff; }
+  .paramBox small { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: #cbd5e1; }
+
+  #memoryCard { grid-column: 1 / -1; font-size: 0.92rem; }
+  /* Rolagem interna só no desktop: no celular evita "armadilha" de rolagem */
+  @media (min-width: 861px) and (pointer: fine) {
+    #memoryCard { max-height: 540px; overflow-y: auto; }
+  }
+  #memoryContent p { margin: 0.35rem 0; }
+  #memoryContent .stepTitle { margin-top: 0.85rem; font-weight: 700; color: var(--navy); }
+  #memoryContent .stepTitle:first-child { margin-top: 0; }
+  #memoryContent code {
+    background: #e2e8f0; padding: 0.1rem 0.35rem; border-radius: 4px;
+    font-family: Consolas, monospace; color: #0f172a;
+  }
+  #memoryContent .warning {
+    margin-top: 0.75rem; padding: 0.65rem 0.8rem; border-radius: 8px;
+    background: var(--warn-bg); color: var(--warn-text);
+    border: 1px solid var(--warn-border); font-weight: 700;
+  }
+
+  /* Aviso (substitui alert(), que é bloqueado em muitos navegadores/visualizadores móveis) */
+  #toast {
+    position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
+    max-width: 92vw; padding: 0.7rem 1rem; border-radius: 10px;
+    background: #0f172a; color: #ffffff; font-size: 0.92rem; font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3); opacity: 0; visibility: hidden;
+    transition: opacity 0.2s ease; z-index: 50;
+    pointer-events: none; /* nunca bloqueia toques */
+  }
+  #toast.show { opacity: 1; visibility: visible; }
+
+  footer { background: var(--navy); color: #cbd5e1; text-align: center; font-size: 0.85rem; padding: 1rem; }
+  footer p { margin: 0.2rem 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">Universidade Estadual Vale do Acaraú — UVA</div>
+  <h1>UVA PUNCHING SHEAR 1</h1>
+  <p class="subtitle">Cálculo de carga de ruptura por punção em laje lisa segundo a ABNT NBR 6118:2023</p>
+  <p class="authors">Aplicativo desenvolvido por: José Alisson dos Santos Marques e Ricardo José Carvalho Silva</p>
+  <nav id="topActions" aria-label="Ações principais">
+    <button id="btnCalculate" type="button">Calcular</button>
+    <button id="btnCopySummary" type="button">Copiar resumo</button>
+  </nav>
+</header>
+
+<main>
+  <section id="contentGrid">
+    <form id="inputForm" class="card" novalidate autocomplete="off">
+      <h2>Entrada de Dados</h2>
+
+      <fieldset>
+        <legend><strong>Armadura Negativa da Laje</strong></legend>
+        <div class="barRow">
+          <span class="barTag">N1 &nbsp;&Oslash;</span>
+          <input id="phiInput" class="numInput" name="phi" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="" required aria-label="Diâmetro da barra (bitola) em milímetros" />
+          <span class="unitLabel">mm</span>
+          <span class="barTag">c/</span>
+          <input id="sInput" class="numInput" name="s" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="" required aria-label="Espaçamento entre barras em centímetros" />
+          <span class="unitLabel">cm</span>
+        </div>
+        <small class="note">N1 &Oslash; (bitola) c/ (a cada) s &nbsp;|&nbsp; &rho; = A<sub>s</sub> / (s &middot; h)</small>
+      </fieldset>
+
+      <fieldset>
+        <legend><strong>Dimensões da Laje e do Pilar</strong></legend>
+
+        <div class="inputGroup">
+          <label for="hInput">Altura total da laje (h):</label>
+          <input id="hInput" class="numInput" name="h" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="" required />
+          <span class="unitLabel">cm</span>
+        </div>
+
+        <div class="inputGroup">
+          <label for="dInput">Altura útil da laje (d):</label>
+          <input id="dInput" class="numInput" name="d" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="" required />
+          <span class="unitLabel">cm</span>
+          <small class="note">Distância do eixo da armadura negativa até a face inferior comprimida</small>
+        </div>
+
+        <div class="inputGroup">
+          <label for="cInput">Largura do pilar quadrado (c):</label>
+          <input id="cInput" class="numInput" name="c" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="" required />
+          <span class="unitLabel">cm</span>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><strong>Concreto</strong></legend>
+        <div class="inputGroup">
+          <label for="fcInput">Resistência à compressão (f<sub>c</sub>):</label>
+          <input id="fcInput" class="numInput" name="fc" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="" required />
+          <span class="unitLabel">MPa</span>
+        </div>
+      </fieldset>
+    </form>
+
+    <div id="rightCol">
+      <section class="card svgCard" aria-label="Planta da malha, pilar e perímetro crítico">
+        <h2>Planta — Pilar (c), Malha (s) e Perímetro Crítico (u)</h2>
+        <div class="svgWrap">
+          <svg id="svgTopView" viewBox="0 0 460 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Esquema em planta do pilar quadrado, malha espaçada de s e perímetro crítico">
+          </svg>
+        </div>
+      </section>
+
+      <section class="card svgCard" aria-label="Corte da laje com espaçamento s e cotas">
+        <h2>Corte da Laje — Espaçamento (s), Armadura Negativa e Cotas</h2>
+        <div class="svgWrap">
+          <svg id="svgCross" viewBox="0 0 460 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Esquema em corte transversal da laje mostrando espaçamento s, armadura negativa superior, h, d e d'">
+          </svg>
+        </div>
+      </section>
+    </div>
+
+    <section id="resultsCard" class="card" aria-live="polite" aria-atomic="true">
+      <h2>Resultado Principal</h2>
+      <p id="Vnbr">V<sub>NBR</sub> = — kN</p>
+      <div class="resultParams">
+        <div class="paramBox" id="rhoBox">
+          <span>—</span>
+          <small>Taxa de armadura (&rho; = A<sub>s</sub> / s&middot;h)</small>
+        </div>
+        <div class="paramBox" id="keBox">
+          <span>—</span>
+          <small>Efeito de escala (k<sub>e</sub>)</small>
+        </div>
+        <div class="paramBox" id="uBox">
+          <span>—</span>
+          <small>Perímetro crítico (u)</small>
+        </div>
+        <div class="paramBox" id="dprimeBox">
+          <span>—</span>
+          <small>Distância eixo–face (d' = h &minus; d)</small>
+        </div>
+      </div>
+    </section>
+
+    <section id="memoryCard" class="card" aria-label="Memória de cálculo">
+      <h3>Memória de Cálculo</h3>
+      <div id="memoryContent"></div>
+    </section>
+  </section>
+</main>
+
+<footer>
+  <p><strong>UVA PUNCHING SHEAR 1</strong> — Ferramenta acadêmica baseada na ABNT NBR 6118:2023.</p>
+  <p>Desenvolvido por José Alisson dos Santos Marques e Ricardo José Carvalho Silva.</p>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  const inputForm = document.getElementById("inputForm");
+  const phiInput = document.getElementById("phiInput");
+  const sInput = document.getElementById("sInput");
+  const hInput = document.getElementById("hInput");
+  const dInput = document.getElementById("dInput");
+  const cInput = document.getElementById("cInput");
+  const fcInput = document.getElementById("fcInput");
+  const toastEl = document.getElementById("toast");
+
+  const btnCalculate = document.getElementById("btnCalculate");
+  const btnCopySummary = document.getElementById("btnCopySummary");
+
+  const VnbrElem = document.getElementById("Vnbr");
+  const rhoBox = document.getElementById("rhoBox");
+  const keBox = document.getElementById("keBox");
+  const uBox = document.getElementById("uBox");
+  const dprimeBox = document.getElementById("dprimeBox");
+  const memoryContent = document.getElementById("memoryContent");
+
+  const svgTop = document.getElementById("svgTopView");
+  const svgCross = document.getElementById("svgCross");
+
+  // Aviso não bloqueante (substitui alert)
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3200);
+  }
+
+  // Converte texto em número aceitando vírgula ou ponto decimal
+  function num(val) {
+    const txt = String(val == null ? "" : val).trim().replace(/\s+/g, "").replace(",", ".");
+    if (txt === "") return NaN;
+    const parsed = Number(txt);
+    return Number.isFinite(parsed) ? parsed : NaN;
+  }
+
+  function fmt(val, dec = 2) {
+    return Number(val).toFixed(dec).replace(".", ",");
+  }
+
+  function clearEl(el) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    return el;
+  }
+
+  function initBlankState() {
+    phiInput.value = "";
+    sInput.value = "";
+
+    hInput.value = "";
+    dInput.value = "";
+    cInput.value = "";
+
+    fcInput.value = "";
+
+    VnbrElem.innerHTML = 'V<sub>NBR</sub> = — kN';
+    rhoBox.querySelector("span").textContent = "—";
+    keBox.querySelector("span").textContent = "—";
+    uBox.querySelector("span").textContent = "—";
+    dprimeBox.querySelector("span").textContent = "—";
+    memoryContent.innerHTML = '<p>Preencha os campos de entrada e clique em <strong>Calcular</strong>.</p>';
+    clearEl(svgTop);
+    clearEl(svgCross);
+  }
+
+  function validateInputs() {
+    const phi = num(phiInput.value);
+    const s = num(sInput.value);
+    const h = num(hInput.value);
+    const d = num(dInput.value);
+    const c = num(cInput.value);
+    const fc = num(fcInput.value);
+
+    if ([phi, s, h, d, c, fc].some(v => Number.isNaN(v) || v <= 0)) return false;
+    if (h <= d) return false;
+    return true;
+  }
+
+  function calculateAndRender(showAlertOnError = true) {
+    if (!validateInputs()) {
+      if (showAlertOnError) {
+        showToast("Verifique os campos: todos os valores devem ser positivos e h deve ser maior que d.");
+      }
+      return;
+    }
+
+    const phiMm = num(phiInput.value); // mm
+    const sCm = num(sInput.value);     // cm
+    const hCm = num(hInput.value);     // cm
+    const dCm = num(dInput.value);     // cm
+    const cCm = num(cInput.value);     // cm
+    const fc = num(fcInput.value);     // MPa
+
+    const dprimeCm = hCm - dCm;        // cm (eixo da armadura à face superior)
+    const warnings = [];
+
+    // 1. Taxa geométrica de armadura pelo espaçamento: rho = As / (s * h) <= 2/100
+    const phiCm = phiMm / 10;
+    const asBarraCm2 = (Math.PI * phiCm * phiCm) / 4;
+    let rho = asBarraCm2 / (sCm * hCm);
+    const rhoMax = 0.02;
+    let rhoLimited = false;
+    if (rho > rhoMax) {
+      rho = rhoMax;
+      rhoLimited = true;
+      warnings.push("Taxa de armadura (ρ) limitada ao máximo de 2,00% (0,02).");
+    }
+
+    // 2. Fator de efeito de escala: ke = 1 + sqrt(20 / d_cm) <= 2,0
+    let ke = 1 + Math.sqrt(20 / dCm);
+    let keLimited = false;
+    if (ke > 2.0) {
+      ke = 2.0;
+      keLimited = true;
+      warnings.push("Fator de efeito de escala (k_e) limitado ao máximo de 2,00.");
+    }
+
+    // 3. Perímetro crítico: u = 4*c + pi*(4*d)
+    const uCm = 4 * cCm + Math.PI * (4 * dCm);
+    const uMm = uCm * 10;
+    const dMm = dCm * 10;
+
+    // 4. Carga de ruptura por punção: V_NBR = 0,18 * ke * (100 * rho * fc)^(1/3) * u * d
+    const radArg = 100 * rho * fc;
+    const cbrtVal = Math.cbrt(radArg);
+    const vN = 0.18 * ke * cbrtVal * uMm * dMm;
+    const vKN = vN / 1000;
+    const vTf = vKN / 9.80665;
+
+    // Atualiza cartão principal
+    VnbrElem.innerHTML =
+      `V<sub>NBR</sub> = ${fmt(vKN, 2)} kN` +
+      `<small>${fmt(vN, 0)} N &nbsp;|&nbsp; ${fmt(vTf, 2)} tf</small>`;
+
+    rhoBox.querySelector("span").textContent = `${fmt(rho * 100, 2)}% (${fmt(rho, 4)})` + (rhoLimited ? " *" : "");
+    keBox.querySelector("span").textContent = fmt(ke, 3) + (keLimited ? " *" : "");
+    uBox.querySelector("span").textContent = `${fmt(uCm, 1)} cm (${Math.round(uMm)} mm)`;
+    dprimeBox.querySelector("span").textContent = `${fmt(dprimeCm, 2)} cm`;
+
+    // Memória de cálculo
+    memoryContent.innerHTML = `
+      <p class="stepTitle">1. Dados de Entrada</p>
+      <p>Armadura negativa: <code>&Oslash; ${fmt(phiMm, 1)} mm c/ ${fmt(sCm, 1)} cm</code> &nbsp;|&nbsp; Concreto: <code>f<sub>c</sub> = ${fmt(fc, 1)} MPa</code></p>
+      <p>Laje e pilar: <code>h = ${fmt(hCm, 2)} cm</code> &nbsp;|&nbsp; <code>d = ${fmt(dCm, 2)} cm</code> (<code>${Math.round(dMm)} mm</code>) &nbsp;|&nbsp; <code>d' = h &minus; d = ${fmt(dprimeCm, 2)} cm</code> &nbsp;|&nbsp; <code>c = ${fmt(cCm, 1)} cm</code></p>
+
+      <p class="stepTitle">2. Taxa Geométrica de Armadura (&rho; = A<sub>s</sub> / (s &middot; h))</p>
+      <p>Área de 1 barra (&Oslash; = ${fmt(phiCm, 2)} cm): A<sub>s</sub> = &pi; &middot; &Oslash;&sup2; / 4 = &pi; &middot; ${fmt(phiCm, 2)}&sup2; / 4 = <code>${fmt(asBarraCm2, 4)} cm&sup2;</code></p>
+      <p>&rho; = A<sub>s</sub> / (s &middot; h) = ${fmt(asBarraCm2, 4)} / (${fmt(sCm, 1)} &middot; ${fmt(hCm, 2)}) = <code>${fmt(rho, 5)}</code> (<code>${fmt(rho * 100, 2)}%</code>)${rhoLimited ? " &rarr; limitado a <code>0,02000</code> (2,00%)" : ""}</p>
+
+      <p class="stepTitle">3. Fator de Efeito de Escala (k<sub>e</sub>)</p>
+      <p>k<sub>e</sub> = 1 + &radic;(20 / d<sub>cm</sub>) = 1 + &radic;(20 / ${fmt(dCm, 2)}) = <code>${fmt(ke, 4)}</code>${keLimited ? " &rarr; limitado a <code>2,0000</code>" : ""}</p>
+
+      <p class="stepTitle">4. Perímetro Crítico (u)</p>
+      <p>u = 4 &middot; c + &pi; &middot; (4 &middot; d) = 4 &middot; ${fmt(cCm, 1)} + &pi; &middot; (4 &middot; ${fmt(dCm, 2)}) = <code>${fmt(uCm, 2)} cm</code> = <code>${fmt(uMm, 1)} mm</code></p>
+
+      <p class="stepTitle">5. Carga de Ruptura por Punção (V<sub>NBR</sub>)</p>
+      <p>V<sub>NBR</sub> = 0,18 &middot; k<sub>e</sub> &middot; (100 &middot; &rho; &middot; f<sub>c</sub>)<sup>1/3</sup> &middot; u &middot; d</p>
+      <p>100 &middot; &rho; &middot; f<sub>c</sub> = 100 &middot; ${fmt(rho, 5)} &middot; ${fmt(fc, 1)} = <code>${fmt(radArg, 4)}</code> &nbsp;&rarr;&nbsp; raiz cúbica = <code>${fmt(cbrtVal, 4)}</code></p>
+      <p>V<sub>NBR</sub> = 0,18 &middot; ${fmt(ke, 4)} &middot; ${fmt(cbrtVal, 4)} &middot; ${fmt(uMm, 1)} mm &middot; ${fmt(dMm, 1)} mm = <code>${fmt(vN, 1)} N</code> = <strong><code>${fmt(vKN, 2)} kN</code></strong> (<code>${fmt(vTf, 2)} tf</code>)</p>
+      ${warnings.length ? `<p class="warning">${warnings.join("<br>")}</p>` : ""}
+    `;
+
+    drawTopView(cCm, dCm, sCm, uCm);
+    drawCrossSection(sCm, phiMm, dprimeCm, dCm, hCm);
+  }
+
+  function drawTopView(cCm, dCm, sCm, uCm) {
+    clearEl(svgTop);
+    const W = 460;
+    const H = 340;
+
+    svgTop.appendChild(svgEl("rect", {
+      x: 10, y: 10, width: W - 20, height: H - 20,
+      rx: 12, fill: "#ffffff", stroke: "#cbd5e1", "stroke-width": 1.5
+    }));
+
+    const cx = 210;
+    const cy = 158;
+    const outerSpanCm = cCm + 4 * dCm;
+    const maxPx = 145;
+    const scale = maxPx / Math.max(outerSpanCm, 20);
+
+    const cPx = Math.max(24, cCm * scale);
+    const dist2dPx = Math.max(14, 2 * dCm * scale);
+    const pcHalf = cPx / 2 + dist2dPx;
+
+    // Malha ortogonal de armadura com espaçamento s ao fundo
+    const gridSpacingPx = Math.max(18, Math.min(44, sCm * scale * 1.4));
+    const gridMinX = 48;
+    const gridMaxX = 372;
+    const gridMinY = 30;
+    const gridMaxY = 285;
+
+    for (let gx = cx; gx <= gridMaxX; gx += gridSpacingPx) {
+      svgTop.appendChild(svgEl("line", {
+        x1: gx, y1: gridMinY, x2: gx, y2: gridMaxY,
+        stroke: "#cbd5e1", "stroke-width": 1.1
+      }));
+    }
+    for (let gx = cx - gridSpacingPx; gx >= gridMinX; gx -= gridSpacingPx) {
+      svgTop.appendChild(svgEl("line", {
+        x1: gx, y1: gridMinY, x2: gx, y2: gridMaxY,
+        stroke: "#cbd5e1", "stroke-width": 1.1
+      }));
+    }
+    for (let gy = cy; gy <= gridMaxY; gy += gridSpacingPx) {
+      svgTop.appendChild(svgEl("line", {
+        x1: gridMinX, y1: gy, x2: gridMaxX, y2: gy,
+        stroke: "#cbd5e1", "stroke-width": 1.1
+      }));
+    }
+    for (let gy = cy - gridSpacingPx; gy >= gridMinY; gy -= gridSpacingPx) {
+      svgTop.appendChild(svgEl("line", {
+        x1: gridMinX, y1: gy, x2: gridMaxX, y2: gy,
+        stroke: "#cbd5e1", "stroke-width": 1.1
+      }));
+    }
+
+    // Contorno crítico (tracejado)
+    svgTop.appendChild(svgEl("rect", {
+      x: cx - pcHalf,
+      y: cy - pcHalf,
+      width: pcHalf * 2,
+      height: pcHalf * 2,
+      rx: dist2dPx,
+      ry: dist2dPx,
+      fill: "rgba(15, 118, 110, 0.09)",
+      stroke: "#0f766e",
+      "stroke-width": 2,
+      "stroke-dasharray": "7 5"
+    }));
+
+    // Pilar central
+    svgTop.appendChild(svgEl("rect", {
+      x: cx - cPx / 2,
+      y: cy - cPx / 2,
+      width: cPx,
+      height: cPx,
+      fill: "#1d426a",
+      stroke: "#0f2942",
+      "stroke-width": 2
+    }));
+
+    const tPilar = svgEl("text", {
+      x: cx, y: cy + 4,
+      "text-anchor": "middle",
+      fill: "#ffffff",
+      "font-size": 12,
+      "font-weight": 700
+    });
+    tPilar.textContent = "Pilar";
+    svgTop.appendChild(tPilar);
+
+    // Cota 2d à direita
+    const x2d = cx + cPx / 2 + dist2dPx / 2;
+    const y2dTop = cy - cPx / 2 - dist2dPx;
+    const y2dBot = cy - cPx / 2;
+    svgTop.appendChild(svgEl("line", {
+      x1: x2d, y1: y2dTop, x2: x2d, y2: y2dBot,
+      stroke: "#b45309", "stroke-width": 1.6
+    }));
+    const t2d = svgEl("text", {
+      x: cx + pcHalf + 10,
+      y: (y2dTop + y2dBot) / 2 + 4,
+      fill: "#b45309",
+      "font-size": 12,
+      "font-weight": 700
+    });
+    t2d.textContent = `2d = ${fmt(2 * dCm, 1)} cm`;
+    svgTop.appendChild(t2d);
+
+    // Cota s da malha no canto superior direito
+    const sLineX1 = cx + gridSpacingPx;
+    const sLineX2 = cx + 2 * gridSpacingPx;
+    if (sLineX2 <= gridMaxX) {
+      svgTop.appendChild(svgEl("line", {
+        x1: sLineX1, y1: 42, x2: sLineX2, y2: 42,
+        stroke: "#475569", "stroke-width": 1.6
+      }));
+      const tS = svgEl("text", {
+        x: (sLineX1 + sLineX2) / 2, y: 36,
+        "text-anchor": "middle",
+        fill: "#334155",
+        "font-size": 11,
+        "font-weight": 700
+      });
+      tS.textContent = `s = ${fmt(sCm, 1)} cm`;
+      svgTop.appendChild(tS);
+    }
+
+    // Cota c abaixo do pilar
+    const yCotaC = cy + cPx / 2 + 18;
+    svgTop.appendChild(svgEl("line", {
+      x1: cx - cPx / 2, y1: yCotaC, x2: cx + cPx / 2, y2: yCotaC,
+      stroke: "#1d426a", "stroke-width": 1.6
+    }));
+    const tC = svgEl("text", {
+      x: cx, y: yCotaC + 15,
+      "text-anchor": "middle",
+      fill: "#1d426a",
+      "font-size": 12,
+      "font-weight": 700
+    });
+    tC.textContent = `c = ${fmt(cCm, 1)} cm`;
+    svgTop.appendChild(tC);
+
+    // Perímetro crítico u
+    const tU = svgEl("text", {
+      x: W / 2, y: H - 20,
+      "text-anchor": "middle",
+      fill: "#0f766e",
+      "font-size": 13,
+      "font-weight": 700
+    });
+    tU.textContent = `Perímetro crítico u = ${fmt(uCm, 2)} cm`;
+    svgTop.appendChild(tU);
+  }
+
+  function drawCrossSection(sCm, phiMm, dprimeCm, dCm, hCm) {
+    clearEl(svgCross);
+    const W = 460;
+    const H = 320;
+
+    // Definição de hachura diagonal para a célula unitária de largura s e altura h
+    const defs = svgEl("defs");
+    const pattern = svgEl("pattern", {
+      id: "hatchCell",
+      width: 10,
+      height: 10,
+      patternTransform: "rotate(45 0 0)",
+      patternUnits: "userSpaceOnUse"
+    });
+    pattern.appendChild(svgEl("line", {
+      x1: 0, y1: 0, x2: 0, y2: 10,
+      stroke: "#0f766e",
+      "stroke-width": 2,
+      "stroke-opacity": "0.35"
+    }));
+    defs.appendChild(pattern);
+    svgCross.appendChild(defs);
+
+    svgCross.appendChild(svgEl("rect", {
+      x: 10, y: 10, width: W - 20, height: H - 20,
+      rx: 12, fill: "#ffffff", stroke: "#cbd5e1", "stroke-width": 1.5
+    }));
+
+    const left = 148;
+    const right = 425;
+    const slabW = right - left;
+    const topY = 78;
+    const maxSlabH = 142;
+    const slabH = Math.max(76, Math.min(maxSlabH, hCm * 9.5));
+    const botY = topY + slabH;
+
+    // Seção de concreto da laje
+    svgCross.appendChild(svgEl("rect", {
+      x: left, y: topY, width: slabW, height: slabH,
+      fill: "#e2e8f0", stroke: "#1e293b", "stroke-width": 2
+    }));
+
+    // Posição vertical da armadura NEGATIVA (superior): a d' do eixo até a face superior
+    const ratioDprime = Math.min(0.45, Math.max(0.15, dprimeCm / Math.max(hCm, 1)));
+    const barCenterY = topY + ratioDprime * slabH;
+    const barR = Math.max(4.5, Math.min(9, phiMm * 0.5));
+
+    // Posição das 4 barras representativas espaçadas de s
+    const numBars = 4;
+    const stepX = slabW / numBars;
+    const barXs = [];
+    for (let i = 0; i < numBars; i++) {
+      barXs.push(left + stepX * (i + 0.5));
+    }
+
+    // Célula unitária hachurada de largura s × altura h centrada na 2ª barra (igual ao desenho do quadro)
+    const cellX1 = barXs[1] - stepX / 2;
+    const cellX2 = barXs[1] + stepX / 2;
+    svgCross.appendChild(svgEl("rect", {
+      x: cellX1, y: topY, width: cellX2 - cellX1, height: slabH,
+      fill: "url(#hatchCell)"
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: cellX1, y1: topY, x2: cellX1, y2: botY,
+      stroke: "#0f766e", "stroke-width": 1.6, "stroke-dasharray": "5 4"
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: cellX2, y1: topY, x2: cellX2, y2: botY,
+      stroke: "#0f766e", "stroke-width": 1.6, "stroke-dasharray": "5 4"
+    }));
+
+    // Cota s superior (largura da célula hachurada)
+    const yCotaSTop = topY - 16;
+    svgCross.appendChild(svgEl("line", {
+      x1: cellX1, y1: yCotaSTop, x2: cellX2, y2: yCotaSTop,
+      stroke: "#0f766e", "stroke-width": 1.8
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: cellX1, y1: yCotaSTop - 5, x2: cellX1, y2: topY,
+      stroke: "#0f766e", "stroke-width": 1.4
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: cellX2, y1: yCotaSTop - 5, x2: cellX2, y2: topY,
+      stroke: "#0f766e", "stroke-width": 1.4
+    }));
+    const tSTop = svgEl("text", {
+      x: (cellX1 + cellX2) / 2, y: yCotaSTop - 6,
+      "text-anchor": "middle",
+      fill: "#0f766e",
+      "font-size": 12,
+      "font-weight": 700
+    });
+    tSTop.textContent = `s = ${fmt(sCm, 1)} cm`;
+    svgCross.appendChild(tSTop);
+
+    // Desenho das barras superiores
+    barXs.forEach(bx => {
+      svgCross.appendChild(svgEl("circle", {
+        cx: bx, cy: barCenterY, r: barR,
+        fill: "#1d426a", stroke: "#0f172a", "stroke-width": 1.3
+      }));
+    });
+
+    // Cota s inferior (eixo a eixo entre as barras 3 e 4, como no quadro)
+    const xBarA = barXs[2];
+    const xBarB = barXs[3];
+    const yCotaSBot = botY + 20;
+    svgCross.appendChild(svgEl("line", {
+      x1: xBarA, y1: barCenterY + barR + 3, x2: xBarA, y2: yCotaSBot + 4,
+      stroke: "#475569", "stroke-width": 1.3
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: xBarB, y1: barCenterY + barR + 3, x2: xBarB, y2: yCotaSBot + 4,
+      stroke: "#475569", "stroke-width": 1.3
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: xBarA, y1: yCotaSBot, x2: xBarB, y2: yCotaSBot,
+      stroke: "#1e293b", "stroke-width": 1.6
+    }));
+    const tSBot = svgEl("text", {
+      x: (xBarA + xBarB) / 2, y: yCotaSBot + 15,
+      "text-anchor": "middle",
+      fill: "#1e293b",
+      "font-size": 12,
+      "font-weight": 700
+    });
+    tSBot.textContent = `s = ${fmt(sCm, 1)} cm`;
+    svgCross.appendChild(tSBot);
+
+    // Linha de altura útil d (eixo da armadura superior até a face inferior)
+    const xLineD = right - 18;
+    svgCross.appendChild(svgEl("line", {
+      x1: xLineD, y1: barCenterY, x2: xLineD, y2: botY,
+      stroke: "#0f766e", "stroke-width": 1.8, "stroke-dasharray": "4 3"
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: xLineD - 5, y1: barCenterY, x2: xLineD + 5, y2: barCenterY,
+      stroke: "#0f766e", "stroke-width": 1.6
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: xLineD - 5, y1: botY, x2: xLineD + 5, y2: botY,
+      stroke: "#0f766e", "stroke-width": 1.6
+    }));
+    const tD = svgEl("text", {
+      x: xLineD - 8,
+      y: (barCenterY + botY) / 2 + 4,
+      "text-anchor": "end",
+      fill: "#0f766e",
+      "font-size": 12,
+      "font-weight": 700
+    });
+    tD.textContent = `d = ${fmt(dCm, 1)} cm`;
+    svgCross.appendChild(tD);
+
+    // Cota d' à esquerda (da face superior até o eixo da armadura superior)
+    const xCotaDp = left - 18;
+    svgCross.appendChild(svgEl("line", {
+      x1: xCotaDp, y1: topY, x2: xCotaDp, y2: barCenterY,
+      stroke: "#b45309", "stroke-width": 1.8
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: xCotaDp - 5, y1: topY, x2: xCotaDp + 5, y2: topY,
+      stroke: "#b45309", "stroke-width": 1.6
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: xCotaDp - 5, y1: barCenterY, x2: xCotaDp + 5, y2: barCenterY,
+      stroke: "#b45309", "stroke-width": 1.6
+    }));
+    const tDp = svgEl("text", {
+      x: xCotaDp - 7,
+      y: (topY + barCenterY) / 2 + 4,
+      "text-anchor": "end",
+      fill: "#b45309",
+      "font-size": 12,
+      "font-weight": 700
+    });
+    tDp.textContent = `d' = ${fmt(dprimeCm, 1)} cm`;
+    svgCross.appendChild(tDp);
+
+    // Cota h total mais à esquerda
+    const xCotaH = left - 82;
+    svgCross.appendChild(svgEl("line", {
+      x1: xCotaH, y1: topY, x2: xCotaH, y2: botY,
+      stroke: "#1d426a", "stroke-width": 1.8
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: xCotaH - 5, y1: topY, x2: xCotaH + 5, y2: topY,
+      stroke: "#1d426a", "stroke-width": 1.6
+    }));
+    svgCross.appendChild(svgEl("line", {
+      x1: xCotaH - 5, y1: botY, x2: xCotaH + 5, y2: botY,
+      stroke: "#1d426a", "stroke-width": 1.6
+    }));
+    const tH = svgEl("text", {
+      x: xCotaH - 6,
+      y: (topY + botY) / 2 + 4,
+      "text-anchor": "end",
+      fill: "#1d426a",
+      "font-size": 12,
+      "font-weight": 700
+    });
+    tH.textContent = `h = ${fmt(hCm, 1)} cm`;
+    svgCross.appendChild(tH);
+
+    // Legenda superior e inferior
+    const tTop = svgEl("text", {
+      x: left + slabW / 2, y: 34,
+      "text-anchor": "middle",
+      fill: "#143252",
+      "font-size": 12.5,
+      "font-weight": 700
+    });
+    tTop.textContent = `Célula unitária (s × h) — ρ = As / (s · h)`;
+    svgCross.appendChild(tTop);
+
+    const tBot = svgEl("text", {
+      x: W / 2, y: H - 18,
+      "text-anchor": "middle",
+      fill: "#334155",
+      "font-size": 12,
+      "font-weight": 600
+    });
+    tBot.textContent = `Armadura negativa: Ø ${fmt(phiMm, 1)} mm c/ ${fmt(sCm, 1)} cm`;
+    svgCross.appendChild(tBot);
+  }
+
+  // Recalcula no máximo uma vez por quadro (evita travar a digitação no celular)
+  let rafId = 0;
+  function scheduleCalc() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => { rafId = 0; calculateAndRender(false); });
+  }
+
+  // O <form> nunca recarrega a página (Enter / "OK" do teclado móvel)
+  inputForm.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    calculateAndRender(true);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  });
+
+  // Eventos
+  [hInput, dInput, phiInput, fcInput, sInput, cInput].forEach(el => {
+    el.addEventListener("input", scheduleCalc);
+  });
+
+  function handleCalculatePress(ev) {
+    if (ev && ev.type === "touchend") {
+      ev.preventDefault();
+    }
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
+    calculateAndRender(true);
+    if (validateInputs() && window.innerWidth <= 860) {
+      setTimeout(() => {
+        const resCard = document.getElementById("resultsCard");
+        if (resCard && resCard.scrollIntoView) {
+          resCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 90);
+    }
+  }
+
+  btnCalculate.addEventListener("click", handleCalculatePress);
+  btnCalculate.addEventListener("touchend", handleCalculatePress, { passive: false });
+
+  function fallbackCopyText(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  btnCopySummary.addEventListener("click", () => {
+    const summary = [
+      "UVA PUNCHING SHEAR 1 — Carga de Ruptura por Punção (NBR 6118:2023)",
+      "Desenvolvido por: José Alisson dos Santos Marques e Ricardo José Carvalho Silva",
+      VnbrElem.innerText || VnbrElem.textContent,
+      memoryContent.innerText || memoryContent.textContent
+    ].join("\n\n");
+
+    const ok = () => showToast("Resumo copiado para a área de transferência.");
+    const fail = () => showToast("Não foi possível copiar automaticamente.");
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(summary)
+        .then(ok)
+        .catch(() => { fallbackCopyText(summary) ? ok() : fail(); });
+    } else if (fallbackCopyText(summary)) {
+      ok();
+    } else {
+      fail();
+    }
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initBlankState);
+  } else {
+    initBlankState();
+  }
+  window.addEventListener("pageshow", () => {
+    initBlankState();
+  });
+})();
+</script>
+</body>
+</html>
