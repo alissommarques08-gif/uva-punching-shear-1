@@ -503,7 +503,8 @@
       <p>k<sub>e</sub> = 1 + &radic;(20 / d<sub>cm</sub>) = 1 + &radic;(20 / ${fmt(dCm, 2)}) = <code>${fmt(ke, 4)}</code>${keLimited ? " &rarr; limitado a <code>2,0000</code>" : ""}</p>
 
       <p class="stepTitle">4. Perímetro Crítico (u)</p>
-      <p>u = 4 &middot; c + &pi; &middot; (4 &middot; d) = 4 &middot; ${fmt(cCm, 1)} + &pi; &middot; (4 &middot; ${fmt(dCm, 2)}) = <code>${fmt(uCm, 2)} cm</code> = <code>${fmt(uMm, 1)} mm</code></p>
+      <p>c = ${fmt(cCm, 1)} cm (largura do pilar) &nbsp;|&nbsp; d = ${fmt(dCm, 2)} cm (altura útil da laje, não o diâmetro &Oslash;)</p>
+      <p>u = 4 &middot; c + &pi; &middot; (4 &middot; d) = 4 &middot; ${fmt(cCm, 1)} cm + &pi; &middot; (4 &middot; ${fmt(dCm, 2)} cm) = <code>${fmt(uCm, 2)} cm</code> = <code>${fmt(uMm, 1)} mm</code></p>
 
       <p class="stepTitle">5. Carga de Ruptura por Punção (V<sub>NBR</sub>)</p>
       <p>V<sub>NBR</sub> = 0,18 &middot; k<sub>e</sub> &middot; (100 &middot; &rho; &middot; f<sub>c</sub>)<sup>1/3</sup> &middot; u &middot; d</p>
